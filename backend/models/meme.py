@@ -8,6 +8,11 @@ class Meme(db.Model):
     title = db.Column(db.String(100), nullable=False, default='Untitled meme')
     filename = db.Column(db.String(200), nullable=False, unique=True)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    # a meme is owned EITHER by an anonymous browser session (ephemeral, swept
+    # after 24h) or by an account (permanent) once the session claims one
+    session_id = db.Column(db.String(32), nullable=True, index=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True,
+                        index=True)
 
     def to_dict(self):
         return {

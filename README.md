@@ -11,7 +11,8 @@ Personally, I use it to take pictures of friends doing something dumb and captio
 - Paste, drag-and-drop, or upload images to create memes
 - Classic top/bottom meme text (Impact, white with black outline) with live canvas preview and adjustable size
 - Download memes as PNG
-- Save memes to a gallery (stored on the backend with SQLite + files on disk)
+- Save memes to a private gallery with zero friction — no account needed; each browser session gets its own temporary gallery (via a signed HttpOnly cookie) that expires when the browser closes, and unclaimed memes are swept from the server after 24 hours
+- Optionally create an account (username + password, no third-party login) to keep your gallery permanently — the memes from your current session come with you when you register or sign in
 
 ## Technologies Used
 - **Frontend**: React.js (Vite)
@@ -56,7 +57,13 @@ venv/Scripts/python -m pytest tests
 ```
 
 ## API
+Galleries are private to their owner — an anonymous browser session or a signed-in account. Other visitors get empty lists and 404s.
+
 - `POST /api/memes` — multipart form with `image` file and optional `title`; stores the meme
-- `GET /api/memes` — list saved memes
-- `GET /api/memes/<id>/image` — fetch a saved meme PNG
-- `DELETE /api/memes/<id>` — delete a saved meme
+- `GET /api/memes` — list the current gallery's memes
+- `GET /api/memes/<id>/image` — fetch one of the current gallery's meme PNGs
+- `DELETE /api/memes/<id>` — delete one of the current gallery's memes
+- `POST /api/auth/register` — JSON `{username, password}`; creates an account and claims the session's memes
+- `POST /api/auth/login` — JSON `{username, password}`; signs in and claims the session's memes
+- `POST /api/auth/logout` — returns to a fresh anonymous gallery
+- `GET /api/auth/me` — the signed-in user, or `null`

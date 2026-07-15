@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import LoginPage from './LoginPage.jsx'
+
 const MAX_DIMENSION = 1600
 const MEME_FONT = 'Impact, "Arial Black", "Anton", sans-serif'
 
@@ -67,6 +69,8 @@ export default function App() {
   const [memes, setMemes] = useState([])
   const [status, setStatus] = useState('')
   const [copiedId, setCopiedId] = useState(null)
+  const [user, setUser] = useState(null)
+  const [route, setRoute] = useState(window.location.hash)
 
   const loadFile = useCallback((file) => {
     if (!file || !file.type.startsWith('image/')) return
@@ -94,16 +98,21 @@ export default function App() {
     return () => window.removeEventListener('paste', onPaste)
   }, [loadFile])
 
-  // redraw on any change
+  // redraw on any change (route included: the canvas remounts after the
+  // login page and needs repainting)
   useEffect(() => {
     if (image && canvasRef.current) {
       drawMeme(canvasRef.current, image, topText, bottomText, textScale)
     }
-  }, [image, topText, bottomText, textScale])
+  }, [image, topText, bottomText, textScale, route])
 
   const refreshGallery = useCallback(async () => {
     try {
       const res = await fetch('/api/memes')
+      if (!res.ok) {
+        setMemes([])
+        return
+      }
       const data = await res.json()
       setMemes(data.memes)
     } catch {
@@ -111,9 +120,26 @@ export default function App() {
     }
   }, [])
 
+  // tiny hash router: '#/login' shows the login page
+  useEffect(() => {
+    const onHash = () => setRoute(window.location.hash)
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  // restore any signed-in session on page load
+  useEffect(() => {
+    fetch('/api/auth/me')
+      .then((r) => r.json())
+      .then((data) => setUser(data.user))
+      .catch(() => {})
+  }, [])
+
+  // refresh on load and whenever sign-in state changes (login claims the
+  // anonymous gallery; logout starts a fresh empty one)
   useEffect(() => {
     refreshGallery()
-  }, [refreshGallery])
+  }, [user, refreshGallery])
 
   const flash = (msg) => {
     setStatus(msg)
@@ -147,6 +173,17 @@ export default function App() {
     refreshGallery()
   }
 
+  const handleAuthSuccess = (u) => {
+    setUser(u)
+    window.location.hash = '#/'
+    flash('Signed in — your guest memes joined your gallery!')
+  }
+
+  const logout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' })
+    setUser(null) // gallery refresh via the user effect: fresh guest gallery
+  }
+
   const copyMeme = async (m) => {
     try {
       const blob = await fetch(m.image_url).then((r) => r.blob())
@@ -160,13 +197,35 @@ export default function App() {
     }
   }
 
+  if (route.startsWith('#/login')) {
+    return <LoginPage onSuccess={handleAuthSuccess} />
+  }
+
   return (
     <div className="app">
       <header>
-        <h1>
-          Meme Maker <span className="v2">v2</span>{' '}
-          <em className="project-tag">reimagined UVA CS 2110 Class Project</em>
-        </h1>
+        <div className="header-row">
+          <h1>
+            Meme Maker <span className="v2">v2</span>{' '}
+            <em className="project-tag">
+              reimagined UVA CS 2110 Class Project
+            </em>
+          </h1>
+          <div className="auth-corner">
+            {user ? (
+              <>
+                <span className="welcome">
+                  Welcome, <strong>{user.username}</strong>
+                </span>
+                <button onClick={logout}>Log out</button>
+              </>
+            ) : (
+              <a className="signin-btn" href="#/login">
+                Sign in
+              </a>
+            )}
+          </div>
+        </div>
         <p className="tagline">
           Paste (Ctrl+V), drop, or upload a picture — caption it — save it.
         </p>
@@ -258,7 +317,19 @@ export default function App() {
         </section>
 
         <section className="gallery">
-          <h2>Gallery</h2>
+          <div className="gallery-header">
+            <h2>Gallery</h2>
+            {user ? (
+              <p className="gallery-note">saved to your account — permanent</p>
+            ) : (
+              <p className="gallery-note">
+                temporary — clears when your browser closes
+                <a className="linkish" href="#/login">
+                  Sign in to keep it
+                </a>
+              </p>
+            )}
+          </div>
           {memes.length === 0 ? (
             <p className="empty">No memes saved yet. Make one!</p>
           ) : (

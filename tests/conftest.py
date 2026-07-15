@@ -10,6 +10,7 @@ def app(tmp_path):
     app = create_app({
         'TESTING': True,
         'SQLALCHEMY_DATABASE_URI': 'sqlite:///:memory:',
+        'SECRET_KEY': 'test-secret-key',
     })
     # keep test uploads out of the real instance folder
     app.instance_path = str(tmp_path)

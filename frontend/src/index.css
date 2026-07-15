@@ -26,9 +26,46 @@ body {
   padding: 2rem 1rem 4rem;
 }
 
+.header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
 header h1 {
   font-size: 2rem;
   letter-spacing: -0.02em;
+}
+
+.auth-corner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  white-space: nowrap;
+  padding-top: 0.35rem;
+}
+
+.welcome {
+  color: var(--muted);
+}
+
+.welcome strong {
+  color: var(--text);
+}
+
+.signin-btn {
+  background: var(--accent);
+  color: #14161a;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 8px;
+  padding: 0.5rem 0.9rem;
+}
+
+.signin-btn:hover {
+  filter: brightness(1.1);
 }
 
 .v2 {
@@ -188,8 +225,102 @@ button.primary {
   margin-top: 2.5rem;
 }
 
-.gallery h2 {
+.gallery-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
   margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.gallery-note {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-style: italic;
+}
+
+.linkish {
+  border: none;
+  background: none;
+  color: var(--accent);
+  padding: 0;
+  margin-left: 0.6rem;
+  text-decoration: underline;
+  font-size: 0.9rem;
+  font-style: normal;
+}
+
+.auth-error {
+  color: #ff6b6b !important;
+}
+
+/* login page */
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  padding: 1.5rem;
+}
+
+.back-link {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--text);
+}
+
+.login-card {
+  width: min(400px, 100%);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.login-card h1 {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+.login-sub {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.login-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.login-card input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 0.55rem 0.7rem;
+  font-size: 0.95rem;
+}
+
+.login-card input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.login-card .linkish {
+  margin-left: 0;
+  align-self: center;
 }
 
 .empty {

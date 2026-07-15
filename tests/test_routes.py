@@ -11,6 +11,23 @@ def make_test_image():
     return buf
 
 
+def save_meme(client, title='Test meme'):
+    return client.post('/api/memes', data={
+        'image': (make_test_image(), 'meme.jpg'),
+        'title': title,
+    }, content_type='multipart/form-data')
+
+
+def register(client, username='tester', password='password123'):
+    return client.post('/api/auth/register',
+                       json={'username': username, 'password': password})
+
+
+def login(client, username='tester', password='password123'):
+    return client.post('/api/auth/login',
+                       json={'username': username, 'password': password})
+
+
 def test_index_route(client):
     """
     GIVEN a Flask application
@@ -22,39 +39,67 @@ def test_index_route(client):
     assert b'Meme Maker' in response.data
 
 
+def test_fresh_session_has_empty_gallery(client):
+    """
+    GIVEN a visitor with no session cookie
+    WHEN the gallery is listed
+    THEN it is empty, and unknown meme ids are 404
+    """
+    response = client.get('/api/memes')
+    assert response.status_code == 200
+    assert response.get_json()['memes'] == []
+    assert client.get('/api/memes/1/image').status_code == 404
+    assert client.delete('/api/memes/1').status_code == 404
+
+
 def test_create_list_fetch_delete_meme(client):
     """
-    GIVEN a Flask application
+    GIVEN a browser session
     WHEN a meme image is uploaded, listed, fetched, and deleted
     THEN each API call succeeds and the data round-trips
     """
-    # create
-    response = client.post('/api/memes', data={
-        'image': (make_test_image(), 'meme.jpg'),
-        'title': 'Test meme',
-    }, content_type='multipart/form-data')
+    response = save_meme(client)
     assert response.status_code == 201
     meme = response.get_json()
     assert meme['title'] == 'Test meme'
 
-    # list
     response = client.get('/api/memes')
     assert response.status_code == 200
     memes = response.get_json()['memes']
     assert len(memes) == 1
     assert memes[0]['id'] == meme['id']
 
-    # fetch image (stored normalized to PNG)
     response = client.get(meme['image_url'])
     assert response.status_code == 200
     assert response.data[:8] == b'\x89PNG\r\n\x1a\n'
     response.close()  # release the file handle so delete works on Windows
 
-    # delete
     response = client.delete(f"/api/memes/{meme['id']}")
     assert response.status_code == 204
     assert client.get('/api/memes').get_json()['memes'] == []
     assert client.get(meme['image_url']).status_code == 404
+
+
+def test_sessions_cannot_access_each_others_memes(app, client):
+    """
+    GIVEN two browser sessions, one with a saved meme
+    WHEN the other session tries to list, fetch, or delete it
+    THEN the meme is invisible to them (404 / empty list)
+    """
+    meme = save_meme(client, title='Private meme').get_json()
+
+    other = app.test_client()
+    assert other.get('/api/memes').get_json()['memes'] == []
+    assert other.get(meme['image_url']).status_code == 404
+    assert other.delete(f"/api/memes/{meme['id']}").status_code == 404
+
+    # even if the other session saves its own meme, it only sees its own
+    save_meme(other, title='Other meme')
+    other_memes = other.get('/api/memes').get_json()['memes']
+    assert [m['title'] for m in other_memes] == ['Other meme']
+
+    # and the original session still has exactly its own meme
+    assert len(client.get('/api/memes').get_json()['memes']) == 1
 
 
 def test_create_meme_rejects_invalid_data(client):
@@ -71,3 +116,120 @@ def test_create_meme_rejects_invalid_data(client):
         'image': (io.BytesIO(b'definitely not an image'), 'fake.png'),
     }, content_type='multipart/form-data')
     assert response.status_code == 400
+
+
+def test_register_claims_anonymous_gallery(client):
+    """
+    GIVEN an anonymous session with saved memes
+    WHEN the visitor creates an account
+    THEN those memes become the account's permanent gallery
+    """
+    save_meme(client, title='Made before signing up')
+
+    response = register(client, 'varun')
+    assert response.status_code == 201
+    assert client.get('/api/auth/me').get_json()['user']['username'] == 'varun'
+
+    titles = [m['title'] for m in client.get('/api/memes').get_json()['memes']]
+    assert titles == ['Made before signing up']
+
+    # logging out returns an empty anonymous gallery...
+    assert client.post('/api/auth/logout').status_code == 204
+    assert client.get('/api/auth/me').get_json()['user'] is None
+    assert client.get('/api/memes').get_json()['memes'] == []
+
+    # ...and logging back in restores the kept memes
+    assert login(client, 'varun').status_code == 200
+    titles = [m['title'] for m in client.get('/api/memes').get_json()['memes']]
+    assert titles == ['Made before signing up']
+
+
+def test_login_claims_new_anonymous_memes(client):
+    """
+    GIVEN an existing account and a fresh anonymous session with a meme
+    WHEN the visitor logs in
+    THEN the anonymous meme joins the account's existing gallery
+    """
+    register(client, 'varun')
+    save_meme(client, title='Account meme')
+    client.post('/api/auth/logout')
+
+    save_meme(client, title='Anonymous meme')
+    assert login(client, 'varun').status_code == 200
+
+    titles = {m['title'] for m in client.get('/api/memes').get_json()['memes']}
+    assert titles == {'Account meme', 'Anonymous meme'}
+
+
+def test_auth_validation_and_isolation(app, client):
+    """
+    GIVEN registration/login rules and two accounts
+    WHEN invalid input is sent or one account probes the other's memes
+    THEN validation fails cleanly and galleries stay isolated
+    """
+    assert register(client, 'ab').status_code == 400            # username too short
+    assert register(client, 'bad name!').status_code == 400     # bad characters
+    assert register(client, 'valid_name', 'short').status_code == 400
+    assert register(client, 'alice').status_code == 201
+    assert register(app.test_client(), 'ALICE').status_code == 409  # case-insensitive
+
+    meme = save_meme(client, title='Alice meme').get_json()
+    assert login(client, 'alice', 'wrongwrong99').status_code == 401
+
+    bob = app.test_client()
+    assert register(bob, 'bob').status_code == 201
+    assert bob.get('/api/memes').get_json()['memes'] == []
+    assert bob.get(meme['image_url']).status_code == 404
+    assert bob.delete(f"/api/memes/{meme['id']}").status_code == 404
+
+
+def test_sweep_spares_account_memes(app, client):
+    """
+    GIVEN an old account meme and an old anonymous meme
+    WHEN the sweep runs
+    THEN only the anonymous one is removed
+    """
+    import datetime
+
+    from backend.extensions import db
+    from backend.models import Meme
+
+    register(client, 'keeper')
+    kept = save_meme(client, title='Kept forever').get_json()
+    client.post('/api/auth/logout')
+    anon = save_meme(client, title='Ephemeral').get_json()
+
+    with app.app_context():
+        old = datetime.datetime.utcnow() - datetime.timedelta(days=2)
+        db.session.get(Meme, kept['id']).created_at = old
+        db.session.get(Meme, anon['id']).created_at = old
+        db.session.commit()
+
+    save_meme(client, title='Trigger sweep')
+    with app.app_context():
+        # compare by title: SQLite may reuse the swept row's id for the new meme
+        titles = {m.title for m in Meme.query.all()}
+        assert 'Kept forever' in titles
+        assert 'Ephemeral' not in titles
+
+
+def test_expired_memes_are_swept(app, client):
+    """
+    GIVEN a meme older than the retention window
+    WHEN a new meme is saved
+    THEN the expired one is removed from the database
+    """
+    import datetime
+
+    from backend.extensions import db
+    from backend.models import Meme
+
+    old = save_meme(client, title='Old meme').get_json()
+    with app.app_context():
+        stale = db.session.get(Meme, old['id'])
+        stale.created_at = datetime.datetime.utcnow() - datetime.timedelta(days=2)
+        db.session.commit()
+
+    save_meme(client, title='Fresh meme')
+    titles = [m['title'] for m in client.get('/api/memes').get_json()['memes']]
+    assert titles == ['Fresh meme']
