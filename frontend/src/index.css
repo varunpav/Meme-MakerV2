@@ -1,0 +1,254 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #14161a;
+  --panel: #1e2128;
+  --border: #32363f;
+  --text: #e8eaed;
+  --muted: #9aa0a6;
+  --accent: #ffd23f;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  line-height: 1.5;
+}
+
+.app {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 2rem 1rem 4rem;
+}
+
+header h1 {
+  font-size: 2rem;
+  letter-spacing: -0.02em;
+}
+
+.v2 {
+  color: var(--accent);
+  font-size: 1.1rem;
+  vertical-align: super;
+}
+
+.project-tag {
+  font-size: 0.95rem;
+  font-weight: 400;
+  font-style: italic;
+  color: var(--muted);
+  margin-left: 0.4rem;
+}
+
+.tagline {
+  color: var(--muted);
+  margin-bottom: 1.5rem;
+}
+
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+/* the canvas keeps its natural height; only the dropzone stretches to
+   match the controls panel */
+.canvas-wrap {
+  align-self: start;
+}
+
+@media (max-width: 720px) {
+  .editor {
+    grid-template-columns: 1fr;
+  }
+}
+
+.canvas-wrap,
+.dropzone {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.dropzone {
+  border-style: dashed;
+  border-width: 2px;
+  height: 100%;
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  cursor: pointer;
+  text-align: center;
+  padding: 1.5rem;
+  color: var(--muted);
+  transition: border-color 0.15s;
+}
+
+.dropzone:hover {
+  border-color: var(--accent);
+}
+
+.dropzone-icon {
+  font-size: 3rem;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem;
+}
+
+.controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.controls input[type='text'],
+.controls input:not([type]) {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  padding: 0.55rem 0.7rem;
+  font-size: 0.95rem;
+}
+
+.controls input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.controls input[type='range'] {
+  accent-color: var(--accent);
+}
+
+.buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+button {
+  font: inherit;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 8px;
+  padding: 0.55rem 0.9rem;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(1.25);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #14161a;
+  font-weight: 600;
+}
+
+.status {
+  font-size: 0.85rem;
+  color: var(--accent);
+}
+
+.gallery {
+  margin-top: 2.5rem;
+}
+
+.gallery h2 {
+  margin-bottom: 1rem;
+}
+
+.empty {
+  color: var(--muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.card img {
+  width: 100%;
+  display: block;
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+
+.card figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.card figcaption span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.card .delete,
+.card .copy {
+  border: none;
+  background: none;
+  color: var(--muted);
+  padding: 0.2rem 0.4rem;
+}
+
+.card .delete:hover {
+  color: #ff6b6b;
+}
+
+.card .copy:hover {
+  color: var(--accent);
+}

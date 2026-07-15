@@ -1,16 +1,21 @@
 # tests/test_models.py
-import pytest
-from backend.models import User, Meme
+from backend.extensions import db
+from backend.models import Meme
 
-def test_new_user():
+
+def test_new_meme(app):
     """
-    GIVEN a User model
-    WHEN a new User is created
-    THEN check the email, hashed_password, and username fields are defined correctly
+    GIVEN a Meme model
+    WHEN a new Meme is created
+    THEN check the title, filename, and created_at fields are defined correctly
     """
-    user = User(username='john_doe', email='john@example.com')
-    user.set_password('FlaskIsAwesome')
-    assert user.email == 'john@example.com'
-    assert user.username == 'john_doe'
-    assert user.check_password('FlaskIsAwesome')
-    assert not user.check_password('NotThePassword')
+    meme = Meme(title='Dog eating homework', filename='abc123.png')
+    with app.app_context():
+        db.session.add(meme)
+        db.session.commit()
+
+        saved = db.session.get(Meme, meme.id)
+        assert saved.title == 'Dog eating homework'
+        assert saved.filename == 'abc123.png'
+        assert saved.created_at is not None
+        assert saved.to_dict()['image_url'] == f'/api/memes/{saved.id}/image'

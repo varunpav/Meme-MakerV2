@@ -1,23 +1,23 @@
 # Meme Maker
 
 ## Description
-Meme Maker is a full-stack web application that allows users to create custom memes. It uses a Python Flask backend for handling image operations and a React.js frontend for a dynamic user experience. Users can upload images, add customizable text, and save or share their creations.
+Meme Maker is a full-stack web application that allows users to create custom memes. It uses a Python Flask backend for storage and a React frontend for a dynamic user experience. Paste (Ctrl+V), drag-and-drop, or upload an image, add classic meme text — big white letters with a black outline — then download it or save it to your gallery.
 
-Originally created using Java and a simple JPanel GUI, it was repurposed for the sake of allowing others to use the app. 
+Originally created using Java and a simple JPanel GUI, it was repurposed for the sake of allowing others to use the app.
 
 Personally, I use it to take pictures of friends doing something dumb and captioning the picture with something even dumber.
 
 ## Features
-- Upload images to create memes
-- Add and customize text on images
-- Save created memes
-- User authentication for personalized experience 
+- Paste, drag-and-drop, or upload images to create memes
+- Classic top/bottom meme text (Impact, white with black outline) with live canvas preview and adjustable size
+- Download memes as PNG
+- Save memes to a gallery (stored on the backend with SQLite + files on disk)
 
 ## Technologies Used
-- **Frontend**: React.js
+- **Frontend**: React.js (Vite)
 - **Backend**: Python, Flask
-- **Database**: SQLite 
-- **Image Processing**: Pillow (Python Imaging Library)
+- **Database**: SQLite
+- **Image Processing**: Pillow (validation and PNG normalization), HTML5 Canvas (text rendering)
 
 ## Getting Started
 
@@ -27,10 +27,36 @@ Personally, I use it to take pictures of friends doing something dumb and captio
 
 ### Installation
 
-WIP; will update when completed
+```bash
+# backend
+python -m venv venv
+venv/Scripts/pip install -r backend/requirements.txt   # (bin/pip on macOS/Linux)
 
-### Status
+# frontend
+cd frontend
+npm install
+npm run build
+cd ..
+```
 
-Currently working on getting tests running and setting up google login.
+### Running
 
-Succesful Sprint 1 setting up skeleton of project and planning directions.
+```bash
+venv/Scripts/python -m flask --app backend run
+```
+
+Then open http://localhost:5000 — Flask serves the built React app and the API.
+
+For frontend development with hot reload, additionally run `npm run dev` in `frontend/` and open the Vite URL (it proxies `/api` to Flask on port 5000).
+
+### Tests
+
+```bash
+venv/Scripts/python -m pytest tests
+```
+
+## API
+- `POST /api/memes` — multipart form with `image` file and optional `title`; stores the meme
+- `GET /api/memes` — list saved memes
+- `GET /api/memes/<id>/image` — fetch a saved meme PNG
+- `DELETE /api/memes/<id>` — delete a saved meme

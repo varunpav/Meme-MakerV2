@@ -1,20 +1,12 @@
-from flask import Flask
-from models import db, User, Meme
+import os
+import sys
 
-app = Flask(__name__)
+# allow `python backend/app.py` from anywhere by putting the repo root on sys.path
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from backend import create_app
 
-@app.route('/')
-def hello_world():
-    return 'Hello, World!'
-
+app = create_app()
 
 if __name__ == '__main__':
     app.run(debug=True)
-
-app = Flask(__name__)
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///meme_maker.db'
-db.init_app(app)
-
-with app.app_context():
-    db.create_all()

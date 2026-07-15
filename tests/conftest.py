@@ -1,23 +1,22 @@
 # tests/conftest.py
 import pytest
+
 from backend import create_app
-from backend.models import db
+from backend.extensions import db
 
 
 @pytest.fixture
-def app():
-    app = create_app()
-    app.config.update({
-        "TESTING": True,
-        "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:"  # Use in-memory SQLite for tests
+def app(tmp_path):
+    app = create_app({
+        'TESTING': True,
+        'SQLALCHEMY_DATABASE_URI': 'sqlite:///:memory:',
     })
+    # keep test uploads out of the real instance folder
+    app.instance_path = str(tmp_path)
 
     with app.app_context():
         db.create_all()
-
-    yield app
-
-    with app.app_context():
+        yield app
         db.drop_all()
 
 

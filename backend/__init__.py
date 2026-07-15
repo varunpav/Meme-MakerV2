@@ -1,33 +1,25 @@
 # backend/__init__.py
 from flask import Flask
-from flask_sqlalchemy import SQLAlchemy
+
 from backend.config import Config
 from backend.extensions import db
-from backend.models import User, Meme
-from backend.main import main_bp
-from backend.auth import auth_bp, init_app as auth_init_app
 
 
-def create_app():
+def create_app(test_config=None):
     app = Flask(__name__)
     app.config.from_object(Config)
+    if test_config:
+        app.config.update(test_config)
 
-    # Initialize SQLAlchemy
     db.init_app(app)
 
-    # Initialize Authentication
-    auth_init_app(app)
+    from backend.main import main_bp
+    from backend.api import api_bp
 
-    # Register Blueprints
     app.register_blueprint(main_bp)
-    app.register_blueprint(auth_bp, url_prefix='/auth')
+    app.register_blueprint(api_bp, url_prefix='/api')
 
-    # Additional initializations or configurations...
-    # Example: app.register_blueprint(api_bp, url_prefix='/api')
+    with app.app_context():
+        db.create_all()
 
     return app
-
-
-if __name__ == '__main__':
-    app = create_app()
-    app.run(debug=True)
