@@ -3,7 +3,7 @@
 ## Description
 Meme Maker is a full-stack web application that allows users to create custom memes. It uses a Python Flask backend for storage and a React frontend for a dynamic user experience. Paste (Ctrl+V), drag-and-drop, or upload an image, add classic meme text — big white letters with a black outline — then download it or save it to your gallery.
 
-Originally created using Java and a simple JPanel GUI, it was repurposed for the sake of allowing others to use the app.
+Originally created using Java and a simple JPanel GUI, it was repurposed for the sake of allowing others to use the app. I was actually interviewing for a SWE intern role at MITRE where an interviewer asked me about Meme Magic - A class project at UVA for CS 2110 (repo on my page) and if I were to repurpose it what tech stack I would use.
 
 Personally, I use it to take pictures of friends doing something dumb and captioning the picture with something even dumber.
 
