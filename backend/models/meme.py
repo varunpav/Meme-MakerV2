@@ -13,6 +13,8 @@ class Meme(db.Model):
     session_id = db.Column(db.String(32), nullable=True, index=True)
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True,
                         index=True)
+    # set when posted to the social feed; a meme can be published only once
+    published_at = db.Column(db.DateTime, nullable=True)
 
     def to_dict(self):
         return {
@@ -20,6 +22,7 @@ class Meme(db.Model):
             'title': self.title,
             'created_at': self.created_at.isoformat() + 'Z',
             'image_url': f'/api/memes/{self.id}/image',
+            'published': self.published_at is not None,
         }
 
     def __repr__(self):

@@ -102,6 +102,77 @@ def test_sessions_cannot_access_each_others_memes(app, client):
     assert len(client.get('/api/memes').get_json()['memes']) == 1
 
 
+def test_publish_and_social_feed(app, client):
+    """
+    GIVEN a saved meme
+    WHEN it is published
+    THEN it appears on the public feed exactly once, attributed correctly
+    """
+    register(client, 'poster')
+    meme = save_meme(client, title='Hot take').get_json()
+    assert meme['published'] is False
+
+    response = client.post(f"/api/memes/{meme['id']}/publish")
+    assert response.status_code == 201
+    entry = response.get_json()
+    assert entry['author'] == 'poster'
+
+    # publish-once: second attempt is rejected
+    assert client.post(f"/api/memes/{meme['id']}/publish").status_code == 409
+    memes = client.get('/api/memes').get_json()['memes']
+    assert memes[0]['published'] is True
+
+    # the feed is public: a fresh visitor sees the entry and its image
+    visitor = app.test_client()
+    feed = visitor.get('/api/social').get_json()['memes']
+    assert [e['title'] for e in feed] == ['Hot take']
+    img = visitor.get(feed[0]['image_url'])
+    assert img.status_code == 200
+    assert img.data[:8] == b'\x89PNG\r\n\x1a\n'
+    img.close()
+
+    # the snapshot outlives the gallery copy
+    client.delete(f"/api/memes/{meme['id']}")
+    assert visitor.get(feed[0]['image_url']).status_code == 200
+
+    # guests publish as 'anonymous'
+    guest = app.test_client()
+    guest_meme = save_meme(guest, title='Guest meme').get_json()
+    entry = guest.post(f"/api/memes/{guest_meme['id']}/publish").get_json()
+    assert entry['author'] == 'anonymous'
+
+    # only the owner can publish a meme
+    assert visitor.post(f"/api/memes/{guest_meme['id']}/publish").status_code == 404
+
+
+def test_feed_is_a_capped_queue(app, client):
+    """
+    GIVEN a feed capped at 10
+    WHEN an 11th meme is published
+    THEN the oldest entry is popped and deleted from the database and disk
+    """
+    import os
+
+    from backend.api.social import FEED_SIZE, published_dir
+    from backend.extensions import db
+    from backend.models import PublishedMeme
+
+    for i in range(FEED_SIZE + 1):
+        meme = save_meme(client, title=f'meme {i}').get_json()
+        assert client.post(f"/api/memes/{meme['id']}/publish").status_code == 201
+
+    feed = client.get('/api/social').get_json()['memes']
+    titles = [e['title'] for e in feed]
+    assert len(feed) == FEED_SIZE
+    assert titles[0] == f'meme {FEED_SIZE}'   # newest first
+    assert 'meme 0' not in titles             # head popped
+
+    with app.app_context():
+        assert PublishedMeme.query.count() == FEED_SIZE  # row really deleted
+        files = os.listdir(published_dir())
+        assert len(files) == FEED_SIZE                   # file really deleted
+
+
 def test_create_meme_rejects_invalid_data(client):
     """
     GIVEN a Flask application

@@ -31,6 +31,8 @@ def _migrate(app):
             db.session.execute(text('ALTER TABLE meme ADD COLUMN session_id VARCHAR(32)'))
         if 'user_id' not in columns:
             db.session.execute(text('ALTER TABLE meme ADD COLUMN user_id INTEGER'))
+        if 'published_at' not in columns:
+            db.session.execute(text('ALTER TABLE meme ADD COLUMN published_at TIMESTAMP'))
         db.session.commit()
 
 

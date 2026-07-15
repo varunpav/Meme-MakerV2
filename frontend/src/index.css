@@ -84,7 +84,31 @@ header h1 {
 
 .tagline {
   color: var(--muted);
-  margin-bottom: 1.5rem;
+}
+
+.tabs {
+  display: flex;
+  gap: 1.25rem;
+  margin: 1rem 0 1.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs a {
+  color: var(--muted);
+  text-decoration: none;
+  padding: 0.4rem 0.15rem;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+
+.tabs a:hover {
+  color: var(--text);
+}
+
+.tabs a.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
 }
 
 .editor {
@@ -369,7 +393,8 @@ button.primary {
 }
 
 .card .delete,
-.card .copy {
+.card .copy,
+.card .publish {
   border: none;
   background: none;
   color: var(--muted);
@@ -382,4 +407,87 @@ button.primary {
 
 .card .copy:hover {
   color: var(--accent);
+}
+
+.card .publish:hover:not(:disabled) {
+  color: var(--accent);
+}
+
+/* social feed — cards span the full page width */
+.social-list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.social-card {
+  display: grid;
+  grid-template-columns: 3rem 120px minmax(0, 1fr);
+  grid-template-areas: 'rank image meta';
+  gap: 1rem;
+  align-items: center;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+}
+
+.social-card .rank {
+  grid-area: rank;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.social-card img {
+  grid-area: image;
+  width: 120px;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 8px;
+  display: block;
+  cursor: zoom-in;
+}
+
+.social-meta {
+  grid-area: meta;
+}
+
+/* clicking the image expands the cell to show the full meme */
+.social-card.expanded {
+  grid-template-columns: 3rem minmax(0, 1fr);
+  grid-template-areas:
+    'rank meta'
+    'image image';
+}
+
+.social-card.expanded img {
+  width: 100%;
+  aspect-ratio: auto;
+  height: auto;
+  max-height: 75vh;
+  object-fit: contain;
+  background: var(--bg);
+  cursor: zoom-out;
+}
+
+.social-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.social-title {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.social-byline {
+  color: var(--muted);
+  font-size: 0.85rem;
 }

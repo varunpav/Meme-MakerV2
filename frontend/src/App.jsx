@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import LoginPage from './LoginPage.jsx'
+import SocialPage from './SocialPage.jsx'
 
 const MAX_DIMENSION = 1600
 const MEME_FONT = 'Impact, "Arial Black", "Anton", sans-serif'
@@ -173,6 +174,17 @@ export default function App() {
     refreshGallery()
   }
 
+  const publishMeme = async (m) => {
+    const res = await fetch(`/api/memes/${m.id}/publish`, { method: 'POST' })
+    if (res.ok) {
+      flash('Published to the Social feed!')
+      refreshGallery()
+    } else {
+      const data = await res.json().catch(() => ({}))
+      flash(data.error || 'Publish failed')
+    }
+  }
+
   const handleAuthSuccess = (u) => {
     setUser(u)
     window.location.hash = '#/'
@@ -200,6 +212,8 @@ export default function App() {
   if (route.startsWith('#/login')) {
     return <LoginPage onSuccess={handleAuthSuccess} />
   }
+
+  const onSocial = route.startsWith('#/social')
 
   return (
     <div className="app">
@@ -229,9 +243,22 @@ export default function App() {
         <p className="tagline">
           Paste (Ctrl+V), drop, or upload a picture — caption it — save it.
         </p>
+        <nav className="tabs">
+          <a className={onSocial ? '' : 'active'} href="#/">
+            Editor
+          </a>
+          <a className={onSocial ? 'active' : ''} href="#/social">
+            Social
+          </a>
+        </nav>
       </header>
 
-      <main>
+      {onSocial ? (
+        <main>
+          <SocialPage />
+        </main>
+      ) : (
+        <main>
         <section className="editor">
           {image ? (
             <div className="canvas-wrap">
@@ -341,6 +368,18 @@ export default function App() {
                     <span>{m.title}</span>
                     <div className="card-actions">
                       <button
+                        className="publish"
+                        title={
+                          m.published
+                            ? 'Already published'
+                            : 'Publish to the Social feed'
+                        }
+                        disabled={m.published}
+                        onClick={() => publishMeme(m)}
+                      >
+                        {m.published ? '✅' : '📣'}
+                      </button>
+                      <button
                         className="copy"
                         title="Copy to clipboard"
                         onClick={() => copyMeme(m)}
@@ -361,7 +400,8 @@ export default function App() {
             </div>
           )}
         </section>
-      </main>
+        </main>
+      )}
     </div>
   )
 }
