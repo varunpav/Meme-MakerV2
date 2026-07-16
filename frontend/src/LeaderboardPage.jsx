@@ -10,12 +10,12 @@ function timeAgo(iso) {
   return `${Math.floor(hours / 24)}d ago`
 }
 
-export default function SocialPage() {
+export default function LeaderboardPage() {
   const [memes, setMemes] = useState(null) // null = loading
   const [expandedId, setExpandedId] = useState(null)
 
   useEffect(() => {
-    fetch('/api/social')
+    fetch('/api/leaderboard')
       .then((r) => r.json())
       .then((data) => setMemes(data.memes))
       .catch(() => setMemes([]))
@@ -24,9 +24,10 @@ export default function SocialPage() {
   return (
     <section className="social">
       <div className="gallery-header">
-        <h2>Social</h2>
+        <h2>Leaderboard</h2>
         <p className="gallery-note">
-          the 10 most recent published memes — newest first (ELO ranking soon)
+          top 10 by combined score — star rating % averaged with ELO vs. the
+          pool average
         </p>
       </div>
       {memes === null ? (
@@ -54,6 +55,11 @@ export default function SocialPage() {
                   <span className="social-title">{m.title}</span>
                   <span className="social-byline">
                     by {m.author} · {timeAgo(m.published_at)}
+                  </span>
+                  <span className="social-score">
+                    score <strong>{m.score.toFixed(1)}%</strong> · ★{' '}
+                    {m.stars != null ? m.stars.toFixed(1) : '–'} (
+                    {m.rating_count}) · ELO {m.elo}
                   </span>
                 </div>
               </li>

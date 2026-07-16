@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import LoginPage from './LoginPage.jsx'
-import SocialPage from './SocialPage.jsx'
+import RatePage from './RatePage.jsx'
+import RankPage from './RankPage.jsx'
+import LeaderboardPage from './LeaderboardPage.jsx'
 
 const MAX_DIMENSION = 1600
 const MEME_FONT = 'Impact, "Arial Black", "Anton", sans-serif'
@@ -177,7 +179,7 @@ export default function App() {
   const publishMeme = async (m) => {
     const res = await fetch(`/api/memes/${m.id}/publish`, { method: 'POST' })
     if (res.ok) {
-      flash('Published to the Social feed!')
+      flash('Published to the Leaderboard!')
       refreshGallery()
     } else {
       const data = await res.json().catch(() => ({}))
@@ -213,7 +215,12 @@ export default function App() {
     return <LoginPage onSuccess={handleAuthSuccess} />
   }
 
-  const onSocial = route.startsWith('#/social')
+  // '#/rating' is a back-compat alias for the old combined page — star
+  // ratings (Rate) is the default of the two
+  const onRate = route.startsWith('#/rate') || route.startsWith('#/rating')
+  const onRank = route.startsWith('#/rank')
+  const onLeaderboard =
+    route.startsWith('#/leaderboard') || route.startsWith('#/social')
 
   return (
     <div className="app">
@@ -244,18 +251,35 @@ export default function App() {
           Paste (Ctrl+V), drop, or upload a picture — caption it — save it.
         </p>
         <nav className="tabs">
-          <a className={onSocial ? '' : 'active'} href="#/">
+          <a
+            className={onRate || onRank || onLeaderboard ? '' : 'active'}
+            href="#/"
+          >
             Editor
           </a>
-          <a className={onSocial ? 'active' : ''} href="#/social">
-            Social
+          <a className={onRate ? 'active' : ''} href="#/rate">
+            Rate
+          </a>
+          <a className={onRank ? 'active' : ''} href="#/rank">
+            Rank
+          </a>
+          <a className={onLeaderboard ? 'active' : ''} href="#/leaderboard">
+            Leaderboard
           </a>
         </nav>
       </header>
 
-      {onSocial ? (
+      {onRate ? (
         <main>
-          <SocialPage />
+          <RatePage />
+        </main>
+      ) : onRank ? (
+        <main>
+          <RankPage />
+        </main>
+      ) : onLeaderboard ? (
+        <main>
+          <LeaderboardPage />
         </main>
       ) : (
         <main>
@@ -372,7 +396,7 @@ export default function App() {
                         title={
                           m.published
                             ? 'Already published'
-                            : 'Publish to the Social feed'
+                            : 'Publish to the Leaderboard'
                         }
                         disabled={m.published}
                         onClick={() => publishMeme(m)}

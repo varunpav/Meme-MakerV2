@@ -33,6 +33,11 @@ def _migrate(app):
             db.session.execute(text('ALTER TABLE meme ADD COLUMN user_id INTEGER'))
         if 'published_at' not in columns:
             db.session.execute(text('ALTER TABLE meme ADD COLUMN published_at TIMESTAMP'))
+        published_columns = [c['name']
+                             for c in inspect(db.engine).get_columns('published_meme')]
+        if 'elo' not in published_columns:
+            db.session.execute(text(
+                'ALTER TABLE published_meme ADD COLUMN elo FLOAT NOT NULL DEFAULT 1400'))
         db.session.commit()
 
 

@@ -124,7 +124,7 @@ def test_publish_and_social_feed(app, client):
 
     # the feed is public: a fresh visitor sees the entry and its image
     visitor = app.test_client()
-    feed = visitor.get('/api/social').get_json()['memes']
+    feed = visitor.get('/api/leaderboard').get_json()['memes']
     assert [e['title'] for e in feed] == ['Hot take']
     img = visitor.get(feed[0]['image_url'])
     assert img.status_code == 200
@@ -161,7 +161,7 @@ def test_feed_is_a_capped_queue(app, client):
         meme = save_meme(client, title=f'meme {i}').get_json()
         assert client.post(f"/api/memes/{meme['id']}/publish").status_code == 201
 
-    feed = client.get('/api/social').get_json()['memes']
+    feed = client.get('/api/leaderboard').get_json()['memes']
     titles = [e['title'] for e in feed]
     assert len(feed) == FEED_SIZE
     assert titles[0] == f'meme {FEED_SIZE}'   # newest first

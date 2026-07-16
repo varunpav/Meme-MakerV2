@@ -13,7 +13,9 @@ Personally, I use it to take pictures of friends doing something dumb and captio
 - Download memes as PNG
 - Save memes to a private gallery with zero friction — no account needed; each browser session gets its own temporary gallery (via a signed HttpOnly cookie) that expires when the browser closes, and unclaimed memes are swept from the server after 24 hours
 - Optionally create an account (username + password, no third-party login) to keep your gallery permanently — the memes from your current session come with you when you register or sign in
-- Social feed: publish a meme from your gallery (once per meme) to a public top-10 board of the most recently published memes — the feed works like a capped queue, so the oldest entry is deleted outright when an 11th arrives (ELO ranking planned)
+- Leaderboard: publish a meme from your gallery (once per meme) to a public pool capped at 10 — the oldest entry is deleted outright when an 11th arrives, along with its ratings
+- Two ways to rank published memes: 5-star ratings (0.5 increments, one per account/guest session, re-rating updates it) and head-to-head matchups scored with chess ELO (K=32, everyone starts at 1400)
+- Leaderboard shows the top 10 by combined score — the average of the star rating (defaults to 2.5 when unrated) and ELO mapped onto the same 0-5 scale
 
 ## Technologies Used
 - **Frontend**: React.js (Vite)
@@ -64,9 +66,13 @@ Galleries are private to their owner — an anonymous browser session or a signe
 - `GET /api/memes` — list the current gallery's memes
 - `GET /api/memes/<id>/image` — fetch one of the current gallery's meme PNGs
 - `DELETE /api/memes/<id>` — delete one of the current gallery's memes
-- `POST /api/memes/<id>/publish` — publish one of the current gallery's memes to the social feed (once per meme)
-- `GET /api/social` — public: the 10 most recently published memes, newest first
-- `GET /api/social/<id>/image` — public: a published meme's PNG
+- `POST /api/memes/<id>/publish` — publish one of the current gallery's memes to the leaderboard pool (once per meme)
+- `GET /api/leaderboard` — public: the top 10 published memes by combined score
+- `GET /api/published/<id>/image` — public: a published meme's PNG
+- `GET /api/rating/memes` — public: all published memes with `my_rating` for the current user/guest
+- `POST /api/rating/stars` — JSON `{meme_id, value}`; upserts a 0.5-5 star rating for the current user/guest
+- `GET /api/rating/matchup` — public: a random pair of published memes to vote on
+- `POST /api/rating/matchup` — JSON `{winner_id, loser_id}`; applies an ELO update to both memes
 - `POST /api/auth/register` — JSON `{username, password}`; creates an account and claims the session's memes
 - `POST /api/auth/login` — JSON `{username, password}`; signs in and claims the session's memes
 - `POST /api/auth/logout` — returns to a fresh anonymous gallery

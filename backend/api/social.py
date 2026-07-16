@@ -1,4 +1,4 @@
-# api/social.py
+# api/social.py — publishing and the leaderboard
 import os
 import shutil
 import uuid
@@ -10,11 +10,11 @@ from backend.api import api_bp
 from backend.api.auth import current_user
 from backend.api.meme import memes_dir, _owned_meme_or_none
 from backend.extensions import db
-from backend.models import PublishedMeme
+from backend.models import PublishedMeme, StarRating
 
-# the feed is a reverse queue: publishes append at the tail, the page shows
-# the newest FEED_SIZE entries, and anything older is popped from the head
-# and deleted for good (row + image copy)
+# the pool is a reverse queue: publishes append at the tail, and anything
+# older than the newest FEED_SIZE entries is popped from the head and
+# deleted for good (row + image copy + its ratings)
 FEED_SIZE = 10
 
 
@@ -34,6 +34,7 @@ def _trim_feed():
             os.remove(os.path.join(published_dir(), entry.filename))
         except OSError:
             pass
+        StarRating.query.filter_by(published_meme_id=entry.id).delete()
         db.session.delete(entry)
 
 
@@ -49,7 +50,7 @@ def publish_meme(meme_id):
     if not os.path.exists(source):
         return jsonify({'error': 'Meme image is missing'}), 404
 
-    # snapshot the image so the feed entry outlives the gallery copy
+    # snapshot the image so the leaderboard entry outlives the gallery copy
     filename = f'{uuid.uuid4().hex}.png'
     shutil.copyfile(source, os.path.join(published_dir(), filename))
 
@@ -65,17 +66,18 @@ def publish_meme(meme_id):
     return jsonify(entry.to_dict()), 201
 
 
-@api_bp.route('/social', methods=['GET'])
-def social_feed():
-    entries = (PublishedMeme.query
-               .order_by(PublishedMeme.published_at.desc(), PublishedMeme.id.desc())
-               .limit(FEED_SIZE)
-               .all())
-    return jsonify({'memes': [e.to_dict() for e in entries]})
+@api_bp.route('/leaderboard', methods=['GET'])
+def leaderboard():
+    entries = PublishedMeme.query.all()  # pool is already capped at FEED_SIZE
+    avg_elo = PublishedMeme.average_elo()
+    entries = sorted(entries,
+                     key=lambda e: (e.score(avg_elo=avg_elo), e.published_at, e.id),
+                     reverse=True)[:FEED_SIZE]
+    return jsonify({'memes': [e.to_dict(avg_elo=avg_elo) for e in entries]})
 
 
-@api_bp.route('/social/<int:entry_id>/image', methods=['GET'])
-def social_image(entry_id):
+@api_bp.route('/published/<int:entry_id>/image', methods=['GET'])
+def published_image(entry_id):
     entry = db.session.get(PublishedMeme, entry_id)
     if entry is None:
         return jsonify({'error': 'Not found'}), 404
