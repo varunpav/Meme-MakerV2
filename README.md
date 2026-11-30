@@ -7,6 +7,10 @@ Originally created using Java and a simple JPanel GUI, it was repurposed for the
 
 Personally, I use it to take pictures of friends doing something dumb and captioning the picture with something even dumber.
 
+### Quick Look
+<img width="1065" height="777" alt="image" src="https://github.com/user-attachments/assets/f7c187de-f761-4035-9a71-239d9733def7" />
+
+
 ## Features
 - Paste, drag-and-drop, or upload images to create memes
 - Classic top/bottom meme text (Impact, white with black outline) with live canvas preview and adjustable size
